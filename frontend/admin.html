@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | Community Hero</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .admin-table {
+      width: 100%;
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      border-collapse: collapse;
+    }
+    .admin-table th {
+      background: #f8fafc;
+      padding: 16px;
+      font-size: 13px;
+      color: #64748b;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .admin-table td {
+      padding: 16px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+      font-size: 14px;
+    }
+    .admin-table tr:hover { background: #f8fafc; }
+    .status-select {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-size: 13px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .btn-update {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-left: 8px;
+    }
+    .btn-update:hover { background: #1557b0; }
+  </style>
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" style="display:none"></div>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🏙️</div>
+    <h1>Community Hero</h1>
+    <span>Hyperlocal Problem Solver</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="index.html"     class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+    <a href="report.html"    class="nav-item"><span class="nav-icon">📸</span> Report Issue</a>
+    <a href="map.html"       class="nav-item"><span class="nav-icon">🗺️</span> Issue Map</a>
+    <div class="nav-section-label" style="margin-top:8px">Analytics</div>
+    <a href="dashboard.html" class="nav-item"><span class="nav-icon">📈</span> All Issues</a>
+    <a href="insights.html"  class="nav-item"><span class="nav-icon">🔮</span> AI Insights</a>
+    <a href="admin.html"     class="nav-item active"><span class="nav-icon">🛡️</span> Admin Panel</a>
+    <div class="nav-section-label" style="margin-top:8px">Community</div>
+    <a href="profile.html"     class="nav-item"><span class="nav-icon">👤</span> My Profile</a>
+    <a href="leaderboard.html" class="nav-item"><span class="nav-icon">🏆</span> Leaderboard</a>
+  </nav>
+  <div style="padding:12px 16px" id="sidebarUser"></div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+    <div>
+      <div class="page-title">City Official Dashboard</div>
+      <div class="breadcrumb-mini">Home / Admin</div>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="card mb-4" style="padding:20px">
+      <h5>Issue Management Command Center</h5>
+      <p style="color:var(--text-muted);font-size:14px;">Review escalated community reports and update their statuses.</p>
+      
+      <div style="overflow-x:auto;">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Report</th>
+              <th>Category</th>
+              <th>Severity</th>
+              <th>Verifications</th>
+              <th>Status Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody">
+            <tr><td colspan="6" style="text-align:center;">Loading issues...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="js/main.js"></script>
+<script>
+async function loadAdminIssues() {
+  if (!UserSession.isAdmin()) {
+    Toast.error("Unauthorized: You must be a City Official to view this page.");
+    setTimeout(() => { window.location.href = "index.html"; }, 1500);
+    return;
+  }
+
+  try {
+    const res = await API.get('/issues');
+    if (!res.success) throw new Error("Failed to load");
+    
+    // Sort by severity and verifications
+    const SEVERITY_ORDER = { 'Critical': 4, 'High': 3, 'Medium': 2, 'Low': 1 };
+    let issues = res.issues || [];
+    issues.sort((a,b) => {
+      const sevDiff = (SEVERITY_ORDER[b.severity]||0) - (SEVERITY_ORDER[a.severity]||0);
+      if (sevDiff !== 0) return sevDiff;
+      return (b.verifications||0) - (a.verifications||0);
+    });
+
+    const tbody = document.getElementById('adminTableBody');
+    if (issues.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No issues found.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = issues.map(i => `
+      <tr>
+        <td style="font-family:monospace;color:#94a3b8">${i.id.substring(0,6)}...</td>
+        <td>
+          <div style="font-weight:600;color:var(--text-primary)">${i.title || 'Issue'}</div>
+          <a href="issue_detail.html?id=${i.id}" style="font-size:12px;color:var(--primary);text-decoration:none">View details →</a>
+        </td>
+        <td>${categoryIcon(i.category)} ${i.category}</td>
+        <td><span class="badge-severity ${i.severity?.toLowerCase()||'low'}">${i.severity}</span></td>
+        <td><strong>${i.verifications||0}</strong> users</td>
+        <td>
+          <select class="status-select" id="status-${i.id}">
+            <option value="Reported" ${i.status === 'Reported' ? 'selected':''}>Reported</option>
+            <option value="In Progress" ${i.status === 'In Progress' ? 'selected':''}>In Progress</option>
+            <option value="Resolved" ${i.status === 'Resolved' ? 'selected':''}>Resolved</option>
+          </select>
+          <button class="btn-update" onclick="updateStatus('${i.id}')">Update</button>
+        </td>
+      </tr>
+    `).join('');
+
+  } catch(e) {
+    document.getElementById('adminTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:red;">Error loading issues.</td></tr>';
+  }
+}
+
+async function updateStatus(issueId) {
+  const newStatus = document.getElementById(`status-${issueId}`).value;
+  try {
+    Loader.show('Updating status...');
+    const adminUsername = UserSession.getUsername();
+    const res = await API.patch(`/issues/${issueId}/status`, { 
+      status: newStatus,
+      admin_username: adminUsername
+    });
+    Loader.hide();
+    
+    if (res.success) {
+      Toast.success("Status updated to " + newStatus);
+    } else {
+      Toast.error(res.error || "Update failed");
+    }
+  } catch(e) {
+    Loader.hide();
+    Toast.error("Request failed");
+  }
+}
+
+// Override auth initialization to wait for auth state before checking admin
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => { loadAdminIssues() }, 1000); // Give auth state 1 second to resolve
+});
+</script>
+</body>
+</html>

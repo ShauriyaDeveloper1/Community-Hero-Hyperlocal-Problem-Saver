@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Issue Detail | Community Hero</title>
+  <meta name="description" content="Detailed view of a reported community issue with AI analysis, verification, and real-time status tracking.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .detail-img {
+      width: 100%; max-height: 380px; object-fit: cover;
+      border-radius: var(--radius); border: 1px solid var(--border);
+    }
+    .detail-img-placeholder {
+      width: 100%; height: 280px;
+      background: linear-gradient(135deg, #e8f0fe, #f0f4f8);
+      border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 64px; color: #a0aec0;
+      border: 1px solid var(--border);
+    }
+    .dept-badge {
+      display: inline-block;
+      background: rgba(26,115,232,0.08);
+      color: var(--primary);
+      border: 1px solid rgba(26,115,232,0.2);
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .status-select {
+      border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 8px 12px; font-size: 13px;
+      font-family: var(--font-sans); cursor: pointer;
+      outline: none; background: #fff;
+      transition: border-color 0.2s;
+    }
+    .status-select:focus { border-color: var(--primary); }
+    .meta-row { display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;color:var(--text-secondary); }
+    .meta-row .meta-icon { font-size:15px;flex-shrink:0; }
+    .meta-label { color:var(--text-muted);min-width:90px;font-weight:500; }
+    .tag-cloud { display:flex;flex-wrap:wrap;gap:6px; }
+  </style>
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" style="display:none"></div>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🏙️</div>
+    <h1>Community Hero</h1>
+    <span>Hyperlocal Problem Solver</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="index.html"     class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+    <a href="report.html"    class="nav-item"><span class="nav-icon">📸</span> Report Issue</a>
+    <a href="map.html"       class="nav-item"><span class="nav-icon">🗺️</span> Issue Map</a>
+    <div class="nav-section-label" style="margin-top:8px">Analytics</div>
+    <a href="dashboard.html" class="nav-item"><span class="nav-icon">📈</span> All Issues</a>
+    <a href="insights.html"  class="nav-item"><span class="nav-icon">🔮</span> AI Insights</a>
+    <a href="admin.html"  class="nav-item"><span class="nav-icon">🛡️</span> Admin Panel</a>
+    <div class="nav-section-label" style="margin-top:8px">Community</div>
+    <a href="profile.html"     class="nav-item"><span class="nav-icon">👤</span> My Profile</a>
+    <a href="leaderboard.html" class="nav-item"><span class="nav-icon">🏆</span> Leaderboard</a>
+  </nav>
+  <div style="padding:12px 16px" id="sidebarUser"></div>
+  <div class="sidebar-footer"><div class="version">v1.0.0 · Community Hero</div></div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+    <div>
+      <div class="page-title" id="topbarTitle">Issue Detail</div>
+      <div class="breadcrumb-mini">
+        <a href="dashboard.html" style="color:var(--primary);text-decoration:none">All Issues</a> / Detail
+      </div>
+    </div>
+    <div class="topbar-actions ms-auto" style="gap:8px">
+      <button class="btn-outline-custom" onclick="history.back()" style="font-size:13px;padding:8px 14px">
+        ← Back
+      </button>
+    </div>
+  </header>
+
+  <main class="page-content" id="detailContent">
+
+    <!-- Loading State -->
+    <div id="loadingState">
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="skeleton" style="height:320px;border-radius:12px;margin-bottom:16px"></div>
+          <div class="skeleton" style="height:20px;border-radius:6px;margin-bottom:8px"></div>
+          <div class="skeleton" style="height:16px;width:60%;border-radius:6px"></div>
+        </div>
+        <div class="col-lg-5">
+          <div class="skeleton" style="height:200px;border-radius:12px;margin-bottom:16px"></div>
+          <div class="skeleton" style="height:150px;border-radius:12px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail Content -->
+    <div id="issueDetail" style="display:none" class="fade-in">
+      <div class="row g-4">
+
+        <!-- Left: Image + Description -->
+        <div class="col-lg-7">
+          <div id="imageSection"></div>
+
+          <div class="card mt-3">
+            <div class="card-header-custom"><h5>📝 Issue Details</h5></div>
+            <div class="card-body-custom">
+              <h3 id="issueTitle" style="font-size:20px;font-weight:800;margin-bottom:12px"></h3>
+
+              <div class="d-flex gap-2 flex-wrap mb-3" id="badgeRow"></div>
+
+              <div class="meta-row"><span class="meta-icon">📍</span><span class="meta-label">Location</span><span id="issueLocation">—</span></div>
+              <div class="meta-row"><span class="meta-icon">🏛️</span><span class="meta-label">Department</span><span id="issueDept">—</span></div>
+              <div class="meta-row"><span class="meta-icon">👤</span><span class="meta-label">Reported By</span><span id="issueReporter">—</span></div>
+              <div class="meta-row"><span class="meta-icon">📅</span><span class="meta-label">Reported On</span><span id="issueDate">—</span></div>
+              <div class="meta-row"><span class="meta-icon">🕐</span><span class="meta-label">Last Updated</span><span id="issueUpdated">—</span></div>
+              <div class="meta-row"><span class="meta-icon">👍</span><span class="meta-label">Verifications</span><span id="issueVerifications">—</span></div>
+
+              <hr style="border-color:var(--border);margin:16px 0">
+
+              <div style="margin-bottom:12px">
+                <div class="meta-label" style="margin-bottom:6px">User Description</div>
+                <p id="issueUserDesc" style="font-size:13.5px;color:var(--text-secondary);line-height:1.7;margin:0">—</p>
+              </div>
+
+              <div style="margin-bottom:12px">
+                <div class="meta-label" style="margin-bottom:6px">🤖 AI Description</div>
+                <p id="issueAiDesc" style="font-size:13.5px;color:var(--text-secondary);line-height:1.7;margin:0">—</p>
+              </div>
+
+              <div>
+                <div class="meta-label" style="margin-bottom:6px">Tags</div>
+                <div class="tag-cloud" id="issueTags"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comments Section -->
+          <div class="card mt-3">
+            <div class="card-header-custom"><h5>💬 Community Comments</h5></div>
+            <div class="card-body-custom">
+              <div id="commentsList" style="margin-bottom:16px; max-height:300px; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">
+                <p style="color:var(--text-muted); font-size:13px;">No comments yet.</p>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="commentInput" placeholder="Add a comment..." style="flex:1; padding:10px 12px; border:1.5px solid var(--border); border-radius:8px; font-size:13px; outline:none;">
+                <button class="btn-primary-custom" onclick="submitComment()" style="font-size:13px; padding:10px 16px;">Post</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Status + Actions + AI Panel -->
+        <div class="col-lg-5">
+
+          <!-- Status Tracker -->
+          <div class="card mb-3">
+            <div class="card-header-custom"><h5>📊 Status Tracker</h5></div>
+            <div class="card-body-custom">
+              <!-- Stepper -->
+              <div class="status-stepper mb-4" id="statusStepper">
+                <div class="step-item" id="step-reported">
+                  <div class="step-dot">📍</div>
+                  <div class="step-line"></div>
+                  <div class="step-label">Reported</div>
+                </div>
+                <div class="step-item" id="step-inprogress">
+                  <div class="step-dot">🔧</div>
+                  <div class="step-line"></div>
+                  <div class="step-label">In Progress</div>
+                </div>
+                <div class="step-item" id="step-resolved">
+                  <div class="step-dot">✅</div>
+                  <div class="step-label">Resolved</div>
+                </div>
+              </div>
+
+              <!-- Update Status -->
+              <div id="adminStatusBlock" style="display:none;gap:8px;align-items:center;flex-wrap:wrap">
+                <select class="status-select" id="statusSelect">
+                  <option value="Reported">📍 Reported</option>
+                  <option value="In Progress">🔧 In Progress</option>
+                  <option value="Resolved">✅ Resolved</option>
+                </select>
+                <button class="btn-primary-custom" onclick="updateStatus()" style="font-size:13px;padding:9px 16px">
+                  Update Status
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Community Verification -->
+          <div class="card mb-3">
+            <div class="card-header-custom"><h5>👥 Community Verification</h5></div>
+            <div class="card-body-custom" style="text-align:center">
+              <div style="font-size:48px;font-weight:900;color:var(--primary);margin-bottom:4px" id="verifCount">0</div>
+              <div style="font-size:13px;color:var(--text-muted);margin-bottom:18px">community members verified this issue</div>
+              <button class="btn-success-custom" id="verifyBtn" onclick="verifyThisIssue()" style="font-size:14px;padding:10px 28px;justify-content:center;width:100%">
+                👍 Verify This Issue
+              </button>
+              <p style="font-size:11px;color:var(--text-muted);margin-top:8px">
+                Each person can verify once. Helps prioritize resolution.
+              </p>
+              <hr style="border-color:var(--border);margin:16px 0">
+              <div style="font-size:13px;color:var(--text-muted);margin-bottom:8px">Share to gather verifications:</div>
+              <div style="display:flex;gap:8px;justify-content:center">
+                <button class="btn-outline-custom" onclick="shareToWhatsApp()" style="font-size:13px;color:#25D366;border-color:#25D366;padding:6px 12px">
+                  📱 WhatsApp
+                </button>
+                <button class="btn-outline-custom" onclick="shareToTelegram()" style="font-size:13px;color:#0088cc;border-color:#0088cc;padding:6px 12px">
+                  ✈️ Telegram
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Severity Analysis -->
+          <div class="card">
+            <div class="card-header-custom"><h5>🤖 AI Analysis</h5></div>
+            <div class="card-body-custom">
+              <div class="ai-panel" style="margin-bottom:0">
+                <div class="ai-panel-title">🤖 Gemini Assessment</div>
+                <div class="ai-field">
+                  <span class="ai-field-label">Category</span>
+                  <span class="ai-field-value" id="detailCategory">—</span>
+                </div>
+                <div class="ai-field">
+                  <span class="ai-field-label">Severity</span>
+                  <span class="ai-field-value" id="detailSeverity">—</span>
+                </div>
+                <div class="ai-field">
+                  <span class="ai-field-label">Reason</span>
+                  <span class="ai-field-value" id="detailSevReason" style="font-size:12px;color:var(--text-muted)">—</span>
+                </div>
+                <div class="ai-field">
+                  <span class="ai-field-label">Department</span>
+                  <span class="ai-field-value" id="detailDept">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Error State -->
+    <div id="errorState" style="display:none" class="empty-state">
+      <div class="empty-icon">⚠️</div>
+      <h5>Issue Not Found</h5>
+      <p>This issue may have been removed or the ID is invalid.</p>
+      <a href="dashboard.html" class="btn-primary-custom" style="text-decoration:none;margin-top:12px">View All Issues</a>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="js/main.js"></script>
+<script>
+let currentIssueId = null;
+let currentIssue   = null;
+
+function getIssueIdFromUrl() {
+  return new URLSearchParams(window.location.search).get('id');
+}
+
+function renderStepper(status) {
+  const steps = ['Reported', 'In Progress', 'Resolved'];
+  const currentIdx = steps.indexOf(status);
+  const ids = ['step-reported', 'step-inprogress', 'step-resolved'];
+
+  ids.forEach((id, i) => {
+    const step = document.getElementById(id);
+    if (!step) return;
+    const dot  = step.querySelector('.step-dot');
+    const line = step.querySelector('.step-line');
+    dot.classList.remove('active', 'done');
+    if (line) line.classList.remove('done');
+
+    if (i < currentIdx)  { dot.classList.add('done');   if (line) line.classList.add('done'); }
+    if (i === currentIdx) dot.classList.add('active');
+  });
+}
+
+async function loadIssueDetail() {
+  currentIssueId = getIssueIdFromUrl();
+  if (!currentIssueId) { showError(); return; }
+
+  try {
+    const res = await API.get(`/issues/${currentIssueId}`);
+    if (!res.success) { showError(); return; }
+    currentIssue = res.issue;
+    renderDetail(currentIssue);
+  } catch(e) {
+    Toast.error('Could not connect to backend.');
+    showError();
+  }
+}
+
+function renderDetail(issue) {
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('issueDetail').style.display  = 'block';
+
+  document.title = `${issue.title || 'Issue'} | Community Hero`;
+  document.getElementById('topbarTitle').textContent = issue.title || 'Issue Detail';
+
+  // Image / Video
+  const imgSection = document.getElementById('imageSection');
+  if (issue.video_b64) {
+    imgSection.innerHTML = `<video src="data:video/mp4;base64,${issue.video_b64}" controls class="detail-img mb-2" style="background:#000"></video>`;
+  } else if (issue.images_b64 && issue.images_b64.length > 0) {
+    let imgsHtml = issue.images_b64.map(b64 => `<img src="data:image/jpeg;base64,${b64}" class="detail-img mb-2" alt="Issue photo">`).join('');
+    imgSection.innerHTML = imgsHtml;
+  } else if (issue.image_b64) {
+    imgSection.innerHTML = `<img src="data:image/jpeg;base64,${issue.image_b64}" class="detail-img mb-2" alt="Issue photo">`;
+  } else {
+    imgSection.innerHTML = `<div class="detail-img-placeholder mb-2">${categoryIcon(issue.category)}</div>`;
+  }
+
+  // Title & badges
+  document.getElementById('issueTitle').textContent = issue.title || 'Community Issue';
+  document.getElementById('badgeRow').innerHTML = `
+    ${severityBadge(issue.severity || 'Medium')}
+    ${statusBadge(issue.status || 'Reported')}
+    <span class="chip">${categoryIcon(issue.category)} ${issue.category || 'Other'}</span>`;
+
+  // Meta
+  document.getElementById('issueLocation').textContent     = issue.location || '—';
+  document.getElementById('issueDept').innerHTML           = `<span class="dept-badge">${issue.department || '—'}</span>`;
+  document.getElementById('issueReporter').textContent     = issue.reporter_name || 'Anonymous';
+  document.getElementById('issueDate').textContent         = formatDate(issue.created_at);
+  document.getElementById('issueUpdated').textContent      = timeAgo(issue.updated_at);
+  document.getElementById('issueVerifications').textContent = `${issue.verifications || 0} verifications`;
+
+  // Descriptions
+  document.getElementById('issueUserDesc').textContent = issue.description || 'No description provided.';
+  document.getElementById('issueAiDesc').textContent   = issue.ai_description || '—';
+
+  // Tags
+  const tags = issue.tags || [];
+  document.getElementById('issueTags').innerHTML = tags.length
+    ? tags.map(t => `<span class="chip">${t}</span>`).join('')
+    : '<span style="color:var(--text-muted);font-size:12px">No tags</span>';
+
+  // Status
+  renderStepper(issue.status || 'Reported');
+  document.getElementById('statusSelect').value = issue.status || 'Reported';
+  document.getElementById('verifCount').textContent = issue.verifications || 0;
+
+  // AI Panel
+  document.getElementById('detailCategory').innerHTML = `${categoryIcon(issue.category)} ${issue.category}`;
+  document.getElementById('detailSeverity').innerHTML = severityBadge(issue.severity || 'Medium');
+  document.getElementById('detailSevReason').textContent = issue.severity_reason || '—';
+  document.getElementById('detailDept').textContent      = issue.department || '—';
+
+  // Admin Controls
+  if (UserSession.isAdmin()) {
+    document.getElementById('adminStatusBlock').style.display = 'flex';
+  }
+
+  // Comments
+  renderComments(issue.comments || []);
+}
+
+function renderComments(comments) {
+  const list = document.getElementById('commentsList');
+  if (!comments || comments.length === 0) {
+    list.innerHTML = '<p style="color:var(--text-muted); font-size:13px; margin:0;">No comments yet. Be the first!</p>';
+    return;
+  }
+  
+  list.innerHTML = comments.map(c => `
+    <div style="background:#f8fafc; padding:10px 12px; border-radius:8px; border:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+        <span style="font-size:12px; font-weight:700; color:var(--text-primary)">${c.display_name || c.username}</span>
+        <span style="font-size:10px; color:var(--text-muted)">${timeAgo(c.created_at)}</span>
+      </div>
+      <div style="font-size:13px; color:var(--text-secondary)">${c.text}</div>
+    </div>
+  `).join('');
+  
+  // Scroll to bottom
+  list.scrollTop = list.scrollHeight;
+}
+
+function showError() {
+  document.getElementById('loadingState').style.display = 'none';
+  document.getElementById('errorState').style.display   = 'block';
+}
+
+async function updateStatus() {
+  if (!currentIssueId) return;
+  const newStatus = document.getElementById('statusSelect').value;
+  Loader.show('Updating status…');
+  try {
+    const res = await API.patch(`/issues/${currentIssueId}/status`, { 
+      status: newStatus,
+      admin_username: UserSession.getUsername()
+    });
+    Loader.hide();
+    if (res.success) {
+      renderStepper(newStatus);
+      if (currentIssue) currentIssue.status = newStatus;
+      Toast.success(`Status updated to "${newStatus}"`);
+      // Update badge
+      document.getElementById('badgeRow').innerHTML = `
+        ${severityBadge(currentIssue.severity || 'Medium')}
+        ${statusBadge(newStatus)}
+        <span class="chip">${categoryIcon(currentIssue.category)} ${currentIssue.category || 'Other'}</span>`;
+    } else {
+      Toast.error(res.error || 'Failed to update status.');
+    }
+  } catch(e) {
+    Loader.hide();
+    Toast.error('Network error updating status.');
+  }
+}
+
+async function verifyThisIssue() {
+  if (!currentIssueId) return;
+  const btn = document.getElementById('verifyBtn');
+  try {
+    const res = await API.post(`/issues/${currentIssueId}/verify`, {
+      username:     UserSession.getUsername(),
+      display_name: UserSession.getDisplayName()
+    });
+    if (res.success) {
+      document.getElementById('verifCount').textContent = res.verifications;
+      btn.innerHTML = '\u2705 Verified!';
+      btn.disabled  = true;
+      btn.style.background = 'linear-gradient(135deg,#34a853,#2ecc71)';
+      Toast.success('Thank you for verifying this issue!');
+      if (res.gamification) handleGamification(res.gamification);
+    } else {
+      Toast.warning(res.error || 'Could not verify.');
+    }
+  } catch(e) {
+    Toast.error('Network error.');
+  }
+}
+
+async function submitComment() {
+  if (!currentIssueId) return;
+  const inp = document.getElementById('commentInput');
+  const text = inp.value.trim();
+  
+  if (!text) return;
+
+  if (!UserSession.isLoggedIn()) {
+    UserSession.showUsernameModal();
+    return;
+  }
+
+  Loader.show('Posting comment…');
+  try {
+    const res = await API.post(`/issues/${currentIssueId}/comments`, {
+      username: UserSession.getUsername(),
+      display_name: UserSession.getDisplayName(),
+      text: text
+    });
+    Loader.hide();
+    if (res.success) {
+      inp.value = '';
+      if (currentIssue) {
+        if (!currentIssue.comments) currentIssue.comments = [];
+        currentIssue.comments.push(res.comment);
+        renderComments(currentIssue.comments);
+      }
+      Toast.success('Comment posted!');
+    } else {
+      Toast.warning(res.error || 'Failed to post comment.');
+    }
+  } catch (e) {
+    Loader.hide();
+    Toast.error('Network error posting comment.');
+  }
+}
+
+function shareToWhatsApp() {
+  const url = encodeURIComponent(window.location.href);
+  const text = encodeURIComponent(`Please help verify this civic issue: ${currentIssue?.title || 'Community Issue'} `);
+  window.open(`https://api.whatsapp.com/send?text=${text}${url}`, '_blank');
+}
+
+function shareToTelegram() {
+  const url = encodeURIComponent(window.location.href);
+  const text = encodeURIComponent(`Please help verify this civic issue: ${currentIssue?.title || 'Community Issue'}`);
+  window.open(`https://t.me/share/url?url=${url}&text=${text}`, '_blank');
+}
+
+document.addEventListener('DOMContentLoaded', loadIssueDetail);
+</script>
+</body>
+</html>

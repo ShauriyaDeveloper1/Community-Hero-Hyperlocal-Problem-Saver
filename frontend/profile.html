@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile | Community Hero</title>
+  <meta name="description" content="Your Community Hero citizen profile – view your points, level, badges, and contribution history.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* ── Level Card ── */
+    .level-hero {
+      background: linear-gradient(135deg, #0f1923, #1a2a3a);
+      border-radius: 16px;
+      padding: 32px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .level-hero::before {
+      content: attr(data-icon);
+      position: absolute; right: 24px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 80px; opacity: 0.12;
+    }
+    .level-name { font-size: 13px; font-weight: 600; opacity: 0.7; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 6px; }
+    .level-title { font-size: 26px; font-weight: 800; margin-bottom: 4px; }
+    .level-pts { font-size: 14px; opacity: 0.8; }
+
+    /* ── Progress Bar ── */
+    .level-progress-track {
+      height: 8px; background: rgba(255,255,255,0.15);
+      border-radius: 4px; overflow: hidden; margin: 16px 0 6px;
+    }
+    .level-progress-fill {
+      height: 100%; border-radius: 4px;
+      background: linear-gradient(90deg, #34a853, #fbbc04);
+      transition: width 1s cubic-bezier(0.4,0,0.2,1);
+    }
+    .level-progress-label { font-size: 11px; opacity: 0.65; }
+
+    /* ── Stat cards ── */
+    .profile-stat {
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px;
+      text-align: center; transition: all 0.2s;
+    }
+    .profile-stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .profile-stat .val  { font-size: 28px; font-weight: 800; color: var(--primary); }
+    .profile-stat .lbl  { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-top: 4px; }
+
+    /* ── Badge Card ── */
+    .badge-card {
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px;
+      display: flex; align-items: center; gap: 14px;
+      transition: all 0.2s;
+    }
+    .badge-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .badge-card.locked { opacity: 0.4; filter: grayscale(1); }
+
+    .badge-icon-wrap {
+      width: 52px; height: 52px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; flex-shrink: 0;
+    }
+    .badge-name  { font-size: 14px; font-weight: 700; color: var(--text-primary); margin-bottom: 3px; }
+    .badge-desc  { font-size: 12px; color: var(--text-muted); }
+    .badge-earned { font-size: 11px; font-weight: 700; color: var(--accent); margin-top: 4px; }
+    .badge-locked-lbl { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+    /* ── Levels Roadmap ── */
+    .levels-road { display: flex; gap: 0; }
+    .level-step {
+      flex: 1; text-align: center; position: relative;
+      padding-top: 14px;
+    }
+    .level-step::before {
+      content: '';
+      position: absolute; top: 27px; left: 50%; right: -50%;
+      height: 3px; background: var(--border);
+    }
+    .level-step:last-child::before { display: none; }
+    .level-step.done::before { background: var(--accent); }
+    .level-dot {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 3px solid var(--border); background: #fff;
+      margin: 0 auto 8px; display: flex; align-items: center;
+      justify-content: center; font-size: 12px;
+      position: relative; z-index: 1;
+    }
+    .level-step.active .level-dot { border-color: var(--primary); background: var(--primary); }
+    .level-step.done   .level-dot { border-color: var(--accent);  background: var(--accent);  }
+    .level-step-name { font-size: 10px; font-weight: 600; color: var(--text-muted); line-height: 1.3; }
+    .level-step.active .level-step-name { color: var(--primary); font-weight: 800; }
+    .level-step.done   .level-step-name { color: var(--accent); }
+  </style>
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" style="display:none"></div>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🏙️</div>
+    <h1>Community Hero</h1>
+    <span>Hyperlocal Problem Solver</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="index.html"     class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+    <a href="report.html"    class="nav-item"><span class="nav-icon">📸</span> Report Issue</a>
+    <a href="map.html"       class="nav-item"><span class="nav-icon">🗺️</span> Issue Map</a>
+    <div class="nav-section-label" style="margin-top:8px">Analytics</div>
+    <a href="dashboard.html" class="nav-item"><span class="nav-icon">📈</span> All Issues</a>
+    <a href="insights.html"  class="nav-item"><span class="nav-icon">🔮</span> AI Insights</a>
+    <a href="admin.html"  class="nav-item"><span class="nav-icon">🛡️</span> Admin Panel</a>
+    <div class="nav-section-label" style="margin-top:8px">Community</div>
+    <a href="profile.html"      class="nav-item"><span class="nav-icon">👤</span> My Profile</a>
+    <a href="leaderboard.html"  class="nav-item"><span class="nav-icon">🏆</span> Leaderboard</a>
+  </nav>
+  <div style="padding:12px 16px" id="sidebarUser"></div>
+  <div class="sidebar-footer"><div class="version">v1.0.0 · Community Hero</div></div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+    <div>
+      <div class="page-title">My Profile</div>
+      <div class="breadcrumb-mini">Home / Profile</div>
+    </div>
+    <div class="topbar-actions ms-auto">
+      <a href="leaderboard.html" class="btn-outline-custom" style="text-decoration:none;font-size:13px;padding:8px 16px">
+        🏆 Leaderboard
+      </a>
+    </div>
+  </header>
+
+  <main class="page-content" id="profileContent">
+
+    <!-- Not logged in state -->
+    <div id="notLoggedIn" style="display:none" class="empty-state">
+      <div class="empty-icon">👤</div>
+      <h5>No Profile Found</h5>
+      <p>Set your citizen name to start earning points and badges.</p>
+      <button class="btn-primary-custom" onclick="UserSession.showUsernameModal()" style="margin-top:16px">
+        🚀 Set My Name
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div id="loadingState">
+      <div class="skeleton" style="height:160px;border-radius:16px;margin-bottom:24px"></div>
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="skeleton" style="height:100px;border-radius:12px"></div></div>
+        <div class="col-6 col-md-3"><div class="skeleton" style="height:100px;border-radius:12px"></div></div>
+        <div class="col-6 col-md-3"><div class="skeleton" style="height:100px;border-radius:12px"></div></div>
+        <div class="col-6 col-md-3"><div class="skeleton" style="height:100px;border-radius:12px"></div></div>
+      </div>
+    </div>
+
+    <!-- Profile Body -->
+    <div id="profileBody" style="display:none" class="fade-in">
+
+      <!-- Level Hero Banner -->
+      <div class="level-hero" id="levelBanner" data-icon="🌱">
+        <div class="level-name" id="levelLabel">Current Level</div>
+        <div class="level-title" id="levelTitle">—</div>
+        <div class="level-pts"><span id="levelPts">0</span> points total</div>
+        <div class="level-progress-track">
+          <div class="level-progress-fill" id="levelProgressFill" style="width:0%"></div>
+        </div>
+        <div class="level-progress-label" id="levelProgressLabel">0% to next level</div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="profile-stat">
+            <div class="val" id="ptsTotal">0</div>
+            <div class="lbl">⚡ Total Points</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="profile-stat">
+            <div class="val" id="rptCount">0</div>
+            <div class="lbl">📸 Reports</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="profile-stat">
+            <div class="val" id="verCount">0</div>
+            <div class="lbl">👍 Verifications</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="profile-stat">
+            <div class="val" id="badgeCount">0</div>
+            <div class="lbl">🏅 Badges</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Levels Roadmap -->
+      <div class="card mb-4">
+        <div class="card-header-custom"><h5>🗺️ Level Roadmap</h5></div>
+        <div class="card-body-custom">
+          <div class="levels-road" id="levelsRoad"></div>
+        </div>
+      </div>
+
+      <!-- Badges Grid -->
+      <div class="card">
+        <div class="card-header-custom">
+          <h5>🏅 Achievements</h5>
+          <span style="font-size:12px;color:var(--text-muted)" id="badgeProgress">0 / 4 earned</span>
+        </div>
+        <div class="card-body-custom">
+          <div class="row g-3" id="badgesGrid"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="js/main.js"></script>
+<script>
+const ALL_BADGES = [
+  { id:'first_report',       name:'First Report',       icon:'📸', desc:'Submit your first issue report',        color:'#1a73e8', req:'1 report'   },
+  { id:'first_verification', name:'First Verification', icon:'👍', desc:'Verify your first community issue',     color:'#34a853', req:'1 verify'   },
+  { id:'top_contributor',    name:'Top Contributor',    icon:'🌟', desc:'Submit 10 or more issue reports',       color:'#fbbc04', req:'10 reports'  },
+  { id:'community_hero',     name:'Community Hero',     icon:'🏆', desc:'Earn 500 or more total points',         color:'#9c27b0', req:'500 points'  },
+];
+
+const LEVEL_DEFS = [
+  { name:'Beginner Reporter',  icon:'🌱', min:0,   max:50  },
+  { name:'Active Citizen',     icon:'⭐', min:51,  max:150 },
+  { name:'Community Guardian', icon:'🛡️', min:151, max:300 },
+  { name:'Civic Hero',         icon:'🏆', min:301, max:null},
+];
+
+async function loadProfile() {
+  const username = UserSession.getUsername();
+
+  if (!username) {
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('notLoggedIn').style.display  = 'block';
+    return;
+  }
+
+  try {
+    const res = await API.get(`/users/${encodeURIComponent(username)}`);
+    document.getElementById('loadingState').style.display = 'none';
+
+    if (!res.success) {
+      // New user – setup then reload
+      await API.post('/users/setup', {
+        username,
+        display_name: UserSession.getDisplayName()
+      });
+      location.reload();
+      return;
+    }
+
+    renderProfile(res.user);
+
+  } catch(e) {
+    document.getElementById('loadingState').style.display = 'none';
+    Toast.error('Could not load profile. Is the Flask backend running?');
+  }
+}
+
+function renderProfile(u) {
+  document.getElementById('profileBody').style.display = 'block';
+
+  if (UserSession.isAdmin()) {
+    document.getElementById('profileBody').innerHTML = `
+      <div class="empty-state" style="padding: 60px 20px; text-align: center;">
+        <div class="empty-icon" style="font-size: 64px; margin-bottom: 16px;">🛡️</div>
+        <h3 style="font-weight: 800; margin-bottom: 8px;">Administrator Profile</h3>
+        <p style="color: var(--text-secondary); max-width: 400px; margin: 0 auto;">
+          You are logged in as an administrator. Gamification features such as points, levels, and badges are disabled for administrative accounts.
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  const pts     = u.points || 0;
+  const lvlInfo = u.level_info || LEVEL_DEFS[0];
+  const nextLvl = u.next_level;
+  const prog    = u.level_progress ?? 0;
+
+  // Banner
+  const banner = document.getElementById('levelBanner');
+  banner.setAttribute('data-icon', lvlInfo.icon || '🌱');
+  banner.style.background = `linear-gradient(135deg, #0f1923, #1a2a3a)`;
+
+  document.getElementById('levelLabel').textContent = 'Current Level';
+  document.getElementById('levelTitle').textContent = `${lvlInfo.icon} ${lvlInfo.name}`;
+  document.getElementById('levelPts').textContent   = pts.toLocaleString();
+
+  const fill  = document.getElementById('levelProgressFill');
+  const label = document.getElementById('levelProgressLabel');
+  setTimeout(() => { fill.style.width = `${prog}%`; }, 200);
+
+  if (nextLvl) {
+    label.textContent = `${prog}% to ${nextLvl.icon} ${nextLvl.name} (need ${nextLvl.min} pts)`;
+  } else {
+    label.textContent = 'Maximum level reached! 🎉';
+    fill.style.background = 'linear-gradient(90deg, #9c27b0, #e91e63)';
+  }
+
+  // Stat counters
+  animateCounter(document.getElementById('ptsTotal'), pts);
+  animateCounter(document.getElementById('rptCount'), u.reports_count || 0);
+  animateCounter(document.getElementById('verCount'), u.verifications_count || 0);
+  const earnedBadges = u.badges || [];
+  animateCounter(document.getElementById('badgeCount'), earnedBadges.length);
+  document.getElementById('badgeProgress').textContent = `${earnedBadges.length} / ${ALL_BADGES.length} earned`;
+
+  // Levels roadmap
+  const road = document.getElementById('levelsRoad');
+  road.innerHTML = LEVEL_DEFS.map((lvl, i) => {
+    const isDone   = pts >  (lvl.max || Infinity - 1);
+    const isActive = pts >= lvl.min && (lvl.max === null || pts <= lvl.max);
+    const cls = isDone ? 'done' : isActive ? 'active' : '';
+    return `
+      <div class="level-step ${cls}">
+        <div class="level-dot">${lvl.icon}</div>
+        <div class="level-step-name">${lvl.name}</div>
+        <div style="font-size:9px;color:var(--text-muted);margin-top:2px">${lvl.min}${lvl.max ? '–'+lvl.max : '+'} pts</div>
+      </div>`;
+  }).join('');
+
+  // Badges grid
+  const grid = document.getElementById('badgesGrid');
+  grid.innerHTML = ALL_BADGES.map(b => {
+    const earned = earnedBadges.includes(b.id);
+    return `
+      <div class="col-md-6">
+        <div class="badge-card ${earned ? '' : 'locked'}">
+          <div class="badge-icon-wrap" style="background:${earned ? b.color+'22' : '#f0f4f8'}">
+            <span>${b.icon}</span>
+          </div>
+          <div style="flex:1">
+            <div class="badge-name">${b.name}</div>
+            <div class="badge-desc">${b.desc}</div>
+            ${earned
+              ? `<div class="badge-earned">✅ Earned</div>`
+              : `<div class="badge-locked-lbl">🔒 Requires: ${b.req}</div>`}
+          </div>
+          ${earned ? `<div style="font-size:22px">${b.icon}</div>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+document.addEventListener('DOMContentLoaded', loadProfile);
+</script>
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Issue Map | Community Hero – Hyperlocal Problem Solver</title>
+  <meta name="description" content="Interactive map showing all reported community issues with geo-location markers and status information.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    #map { height: calc(100vh - 170px); min-height: 450px; }
+    .map-legend {
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .legend-item { display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:6px; }
+    .legend-dot { width:14px;height:14px;border-radius:50%;flex-shrink:0; }
+    .map-controls {
+      position: absolute; top: 80px; right: 16px; z-index: 1000;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .map-ctrl-btn {
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 14px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      transition: all 0.2s; white-space: nowrap;
+      box-shadow: var(--shadow);
+      font-family: var(--font-sans); color: var(--text-secondary);
+    }
+    .map-ctrl-btn:hover, .map-ctrl-btn.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+    .sidebar-panel {
+      position: absolute; top: 80px; left: 16px; z-index: 1000;
+      width: 300px; max-height: calc(100% - 100px);
+      overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+    }
+    .issue-list-item {
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px;
+      cursor: pointer; transition: all 0.2s;
+      box-shadow: var(--shadow);
+    }
+    .issue-list-item:hover { border-color: var(--primary); transform: translateX(2px); }
+    .issue-list-item.highlight { border-color: var(--primary); background: var(--primary-light); }
+  </style>
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" style="display:none"></div>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🏙️</div>
+    <h1>Community Hero</h1>
+    <span>Hyperlocal Problem Solver</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="index.html"     class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+    <a href="report.html"    class="nav-item"><span class="nav-icon">📸</span> Report Issue</a>
+    <a href="map.html"       class="nav-item"><span class="nav-icon">🗺️</span> Issue Map</a>
+    <div class="nav-section-label" style="margin-top:8px">Analytics</div>
+    <a href="dashboard.html" class="nav-item"><span class="nav-icon">📈</span> All Issues</a>
+    <a href="insights.html"  class="nav-item"><span class="nav-icon">🔮</span> AI Insights</a>
+    <a href="admin.html"  class="nav-item"><span class="nav-icon">🛡️</span> Admin Panel</a>
+    <div class="nav-section-label" style="margin-top:8px">Community</div>
+    <a href="profile.html"     class="nav-item"><span class="nav-icon">👤</span> My Profile</a>
+    <a href="leaderboard.html" class="nav-item"><span class="nav-icon">🏆</span> Leaderboard</a>
+  </nav>
+  <div style="padding:12px 16px" id="sidebarUser"></div>
+  <div class="sidebar-footer"><div class="version">v1.0.0 · Community Hero</div></div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+    <div>
+      <div class="page-title">Issue Map</div>
+      <div class="breadcrumb-mini">Home / Issue Map</div>
+    </div>
+    <div class="topbar-actions ms-auto" style="gap:8px">
+      <span id="mapIssueCount" style="font-size:12px;color:var(--text-muted);font-weight:600">Loading…</span>
+      <a href="report.html" class="btn-primary-custom" style="text-decoration:none;font-size:13px;padding:8px 16px">
+        ＋ Report Issue
+      </a>
+    </div>
+  </header>
+
+  <main class="page-content" style="padding:0;position:relative;overflow:hidden">
+    <div id="map"></div>
+
+    <!-- Filter Buttons -->
+    <div class="map-controls" id="mapControls">
+      <button class="map-ctrl-btn active" onclick="filterMap('all',this)">🗺️ All</button>
+      <button class="map-ctrl-btn" onclick="filterMap('Reported',this)">📍 Reported</button>
+      <button class="map-ctrl-btn" onclick="filterMap('In Progress',this)">🔧 In Progress</button>
+      <button class="map-ctrl-btn" onclick="filterMap('Resolved',this)">✅ Resolved</button>
+      <button class="map-ctrl-btn" onclick="filterMap('Critical',this)" style="border-color:#ea4335;color:#ea4335">🔴 Critical</button>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="js/main.js"></script>
+<script>
+/* ── Map Page Logic ── */
+
+let map = null;
+let allIssues = [];
+let markers = [];
+
+const SEVERITY_MARKER_COLORS = {
+  'Low':      '#34a853',
+  'Medium':   '#fbbc04',
+  'High':     '#ff6d00',
+  'Critical': '#ea4335',
+};
+
+const STATUS_MARKER_COLORS = {
+  'Reported':    '#718096',
+  'In Progress': '#1a73e8',
+  'Resolved':    '#34a853',
+};
+
+function initMap() {
+  map = L.map('map').setView([20.5937, 78.9629], 5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors',
+    maxZoom: 19
+  }).addTo(map);
+}
+
+function createCustomIcon(issue) {
+  const color  = STATUS_MARKER_COLORS[issue.status] || '#718096';
+  const icon   = categoryIcon(issue.category);
+  return L.divIcon({
+    className: '',
+    html: `<div style="
+      background:${color};
+      width:36px;height:36px;
+      border-radius:50% 50% 50% 0;
+      transform:rotate(-45deg);
+      border:3px solid #fff;
+      box-shadow:0 3px 10px rgba(0,0,0,0.25);
+      display:flex;align-items:center;justify-content:center;
+      cursor:pointer;
+    ">
+      <span style="transform:rotate(45deg);font-size:14px">${icon}</span>
+    </div>`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 36],
+    popupAnchor: [0, -38],
+  });
+}
+
+function buildPopup(issue) {
+  const img = issue.image_b64
+    ? `<img src="data:image/jpeg;base64,${issue.image_b64}" 
+           style="width:100%;height:110px;object-fit:cover" alt="Issue photo">`
+    : `<div style="width:100%;height:110px;background:linear-gradient(135deg,#e8f0fe,#f0f4f8);
+           display:flex;align-items:center;justify-content:center;font-size:32px">
+         ${categoryIcon(issue.category)}
+       </div>`;
+
+  return `
+    <div>
+      ${img}
+      <div class="popup-inner">
+        <h6>${issue.title || 'Community Issue'}</h6>
+        <p>📍 ${issue.location || 'Unknown location'}</p>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">
+          ${severityBadge(issue.severity || 'Medium')}
+          ${statusBadge(issue.status || 'Reported')}
+        </div>
+        <p style="font-size:11px;margin-bottom:8px">
+          ${categoryIcon(issue.category)} ${issue.category || 'Other'} · 
+          ${timeAgo(issue.created_at)} · 
+          👍 ${issue.verifications || 0} verifications
+        </p>
+        <p style="font-size:11px;margin:0">${(issue.ai_description||'').slice(0,120)}…</p>
+        <div style="margin-top:10px;display:flex;gap:6px">
+          <button onclick="verifyIssue('${issue.id}',this)" class="verify-btn">
+            👍 Verify <span class="vc-${issue.id}">${issue.verifications||0}</span>
+          </button>
+          <a href="issue_detail.html?id=${issue.id}" 
+             style="font-size:12px;color:var(--primary);font-weight:600;text-decoration:none;
+                    padding:5px 12px;border:1.5px solid var(--primary);border-radius:20px">
+            Details →
+          </a>
+        </div>
+      </div>
+    </div>`;
+}
+
+function addMarkersToMap(issues) {
+  // Clear existing
+  markers.forEach(m => map.removeLayer(m));
+  markers = [];
+
+  const withCoords = issues.filter(i => i.lat && i.lng);
+  document.getElementById('mapIssueCount').textContent = `${withCoords.length} issues on map`;
+
+  if (withCoords.length === 0) {
+    Toast.info('No geo-located issues found. Issues need lat/lng to appear on map.');
+    return;
+  }
+
+  const bounds = [];
+  withCoords.forEach(issue => {
+    const marker = L.marker([issue.lat, issue.lng], { icon: createCustomIcon(issue) });
+    marker.bindPopup(buildPopup(issue), { maxWidth: 280, className: '' });
+    marker.addTo(map);
+    markers.push(marker);
+    bounds.push([issue.lat, issue.lng]);
+  });
+
+  if (bounds.length > 0) map.fitBounds(bounds, { padding: [40, 40] });
+}
+
+function filterMap(filter, btn) {
+  document.querySelectorAll('.map-ctrl-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  let filtered;
+  if (filter === 'all') {
+    filtered = allIssues;
+  } else if (['Reported','In Progress','Resolved'].includes(filter)) {
+    filtered = allIssues.filter(i => i.status === filter);
+  } else if (filter === 'Critical') {
+    filtered = allIssues.filter(i => i.severity === 'Critical');
+  } else {
+    filtered = allIssues;
+  }
+  addMarkersToMap(filtered);
+}
+
+async function loadIssues() {
+  try {
+    const res = await API.get('/issues');
+    if (!res.success) { Toast.error('Failed to load issues.'); return; }
+    allIssues = res.issues || [];
+    addMarkersToMap(allIssues);
+  } catch(e) {
+    Toast.error('Could not connect to backend. Make sure Flask is running.');
+    console.error(e);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initMap();
+  loadIssues();
+});
+</script>
+</body>
+</html>

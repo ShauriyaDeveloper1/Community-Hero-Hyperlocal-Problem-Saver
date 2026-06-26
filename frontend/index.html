@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | Community Hero – Hyperlocal Problem Solver</title>
+  <meta name="description" content="Community Hero Dashboard – Real-time overview of civic issues, impact metrics, and category analytics for your city.">
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" style="display:none"></div>
+
+<!-- ═══════════════ SIDEBAR ═══════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🏙️</div>
+    <h1>Community Hero</h1>
+    <span>Hyperlocal Problem Solver</span>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="index.html"     class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+    <a href="report.html"    class="nav-item"><span class="nav-icon">📸</span> Report Issue</a>
+    <a href="map.html"       class="nav-item"><span class="nav-icon">🗺️</span> Issue Map</a>
+    <div class="nav-section-label" style="margin-top:8px">Analytics</div>
+    <a href="dashboard.html" class="nav-item"><span class="nav-icon">📈</span> All Issues</a>
+    <a href="insights.html"  class="nav-item"><span class="nav-icon">🔮</span> AI Insights</a>
+    <a href="admin.html"  class="nav-item"><span class="nav-icon">🛡️</span> Admin Panel</a>
+    <div class="nav-section-label" style="margin-top:8px">Community</div>
+    <a href="profile.html"     class="nav-item"><span class="nav-icon">👤</span> My Profile</a>
+    <a href="leaderboard.html" class="nav-item"><span class="nav-icon">🏆</span> Leaderboard</a>
+  </nav>
+
+  <div style="padding:12px 16px" id="sidebarUser"></div>
+  <div class="sidebar-footer">
+    <div class="version">v1.0.0 &nbsp;·&nbsp; Community Hero</div>
+  </div>
+</aside>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<div class="main-content">
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">☰</button>
+    <div>
+      <div class="page-title">Impact Dashboard</div>
+      <div class="breadcrumb-mini">Home / Dashboard</div>
+    </div>
+    <div class="topbar-actions ms-auto">
+      <a href="report.html" class="btn-primary-custom" style="text-decoration:none;font-size:13px;padding:8px 18px">
+        ＋ Report Issue
+      </a>
+    </div>
+  </header>
+
+  <!-- Page Content -->
+  <main class="page-content" id="dashboardContent">
+
+    <!-- Welcome Banner -->
+    <div style="background:linear-gradient(135deg,#1a73e8,#0d47a1);border-radius:16px;padding:28px 32px;margin-bottom:28px;color:#fff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px">
+      <div>
+        <h2 style="font-size:20px;font-weight:800;margin:0 0 6px">Good day, Community! 👋</h2>
+        <p style="margin:0;opacity:0.85;font-size:14px">Here's your city's issue snapshot. Together we make our community better.</p>
+      </div>
+      <div style="font-size:48px;opacity:0.3">🏙️</div>
+    </div>
+
+    <!-- Stat Cards Row -->
+    <div class="row g-3 mb-4" id="statsRow">
+      <!-- Skeleton placeholders -->
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon blue">📋</div>
+          <div>
+            <div class="stat-value" id="statTotal">—</div>
+            <div class="stat-label">Total Issues</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon orange">⏳</div>
+          <div>
+            <div class="stat-value" id="statPending">—</div>
+            <div class="stat-label">Pending Reports</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon purple">🔧</div>
+          <div>
+            <div class="stat-value" id="statInProgress">—</div>
+            <div class="stat-label">In Progress</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon green">✅</div>
+          <div>
+            <div class="stat-value" id="statResolved">—</div>
+            <div class="stat-label">Resolved</div>
+            <div class="stat-change up" id="statRate">—% rate</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-3 mb-4">
+      <!-- Category Donut -->
+      <div class="col-lg-5">
+        <div class="card h-100">
+          <div class="card-header-custom">
+            <h5>Issue Categories</h5>
+            <span style="font-size:12px;color:var(--text-muted)">All time</span>
+          </div>
+          <div class="card-body-custom" style="display:flex;align-items:center;justify-content:center;min-height:260px">
+            <canvas id="categoryChart" height="240"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Breakdown Bar -->
+      <div class="col-lg-7">
+        <div class="card h-100">
+          <div class="card-header-custom">
+            <h5>Status Breakdown</h5>
+            <span style="font-size:12px;color:var(--text-muted)">Current</span>
+          </div>
+          <div class="card-body-custom" style="min-height:260px;display:flex;align-items:center">
+            <canvas id="statusChart" style="width:100%"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Most Affected Areas + Recent Issues -->
+    <div class="row g-3">
+      <!-- Most Affected Areas -->
+      <div class="col-lg-4">
+        <div class="card h-100">
+          <div class="card-header-custom">
+            <h5>🔥 Most Affected Areas</h5>
+          </div>
+          <div class="card-body-custom" id="areasPanel">
+            <div style="text-align:center;padding:30px 0;color:var(--text-muted)">Loading…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Issues Table -->
+      <div class="col-lg-8">
+        <div class="card h-100">
+          <div class="card-header-custom">
+            <h5>Recent Reports</h5>
+            <a href="dashboard.html" style="font-size:12px;color:var(--primary);text-decoration:none;font-weight:600">View All →</a>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="table-custom" id="recentTable">
+              <thead>
+                <tr>
+                  <th>Issue</th>
+                  <th>Category</th>
+                  <th>Severity</th>
+                  <th>Status</th>
+                  <th>When</th>
+                </tr>
+              </thead>
+              <tbody id="recentTableBody">
+                <tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text-muted)">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="js/main.js"></script>
+<script>
+/* ── Dashboard Data Loader ── */
+
+const CHART_COLORS = [
+  '#1a73e8','#34a853','#fbbc04','#ea4335','#9c27b0',
+  '#ff6d00','#00bcd4','#607d8b','#795548','#f06292','#8bc34a','#ff5722'
+];
+
+let categoryChart = null;
+let statusChart   = null;
+
+async function loadDashboard() {
+  try {
+    const res = await API.get('/dashboard');
+    if (!res.success) { Toast.error('Failed to load dashboard stats.'); return; }
+    const s = res.stats;
+
+    // Stat Cards
+    animateCounter(document.getElementById('statTotal'),      s.total || 0);
+    animateCounter(document.getElementById('statPending'),    s.pending || 0);
+    animateCounter(document.getElementById('statInProgress'), s.in_progress || 0);
+    animateCounter(document.getElementById('statResolved'),   s.resolved || 0);
+    document.getElementById('statRate').textContent = `${s.resolution_rate || 0}% rate`;
+
+    // Category Donut Chart
+    const cats  = Object.keys(s.category_distribution || {});
+    const vals  = Object.values(s.category_distribution || {});
+    const catCtx = document.getElementById('categoryChart').getContext('2d');
+    if (categoryChart) categoryChart.destroy();
+    if (cats.length === 0) {
+      document.getElementById('categoryChart').parentElement.innerHTML =
+        '<div class="empty-state"><div class="empty-icon">📭</div><p>No data yet</p></div>';
+    } else {
+      categoryChart = new Chart(catCtx, {
+        type: 'doughnut',
+        data: {
+          labels: cats,
+          datasets: [{ data: vals, backgroundColor: CHART_COLORS, borderWidth: 2, borderColor: '#fff' }]
+        },
+        options: {
+          cutout: '65%',
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12, padding: 12 } }
+          }
+        }
+      });
+    }
+
+    // Status Bar Chart
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    if (statusChart) statusChart.destroy();
+    statusChart = new Chart(statusCtx, {
+      type: 'bar',
+      data: {
+        labels: ['Reported', 'In Progress', 'Resolved'],
+        datasets: [{
+          label: 'Issues',
+          data: [s.pending || 0, s.in_progress || 0, s.resolved || 0],
+          backgroundColor: ['#718096cc','#1a73e8cc','#34a853cc'],
+          borderRadius: 8,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: '#f0f4f8' }, ticks: { stepSize: 1 } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    // Most Affected Areas
+    const areasEl = document.getElementById('areasPanel');
+    const areas   = s.most_affected_areas || [];
+    const maxA    = areas.length > 0 ? areas[0].count : 1;
+    if (areas.length === 0) {
+      areasEl.innerHTML = '<div class="empty-state"><div class="empty-icon">📍</div><p>No area data yet</p></div>';
+    } else {
+      areasEl.innerHTML = areas.map(a => `
+        <div class="bar-row">
+          <div class="bar-label" title="${a.area}">${a.area}</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${Math.round((a.count/maxA)*100)}%"></div>
+          </div>
+          <div class="bar-count">${a.count}</div>
+        </div>`).join('');
+    }
+
+  } catch(e) {
+    Toast.error('Could not connect to backend. Make sure Flask is running.');
+    console.error(e);
+  }
+}
+
+async function loadRecentIssues() {
+  try {
+    const res = await API.get('/issues');
+    if (!res.success) return;
+    const issues = (res.issues || []).slice(0, 8);
+    const tbody  = document.getElementById('recentTableBody');
+    if (issues.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5">
+        <div class="empty-state" style="padding:20px 0">
+          <div class="empty-icon">📭</div>
+          <h5>No issues reported yet</h5>
+          <p><a href="report.html">Be the first to report!</a></p>
+        </div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = issues.map(i => `
+      <tr onclick="openIssueDetail('${i.id}')" style="cursor:pointer">
+        <td>
+          <div style="font-weight:600;font-size:13px">${i.title || 'Issue'}</div>
+          <div style="font-size:11px;color:var(--text-muted)">📍 ${i.location || '—'}</div>
+        </td>
+        <td>${categoryIcon(i.category)} ${i.category || 'Other'}</td>
+        <td>${severityBadge(i.severity || 'Medium')}</td>
+        <td>${statusBadge(i.status || 'Reported')}</td>
+        <td style="color:var(--text-muted);font-size:12px">${timeAgo(i.created_at)}</td>
+      </tr>`).join('');
+  } catch(e) { console.error(e); }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadDashboard();
+  loadRecentIssues();
+});
+</script>
+</body>
+</html>

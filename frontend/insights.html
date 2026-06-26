@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Insights | Community Hero – Hyperlocal Problem Solver</title>
+  <meta name="description" content="AI-powered predictive insights analyzing community issue patterns and trends to help authorities make data-driven decisions.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .insight-panel {
+      background: linear-gradient(135deg, #0f1923, #1a2a3a);
+      border-radius: 16px;
+      padding: 28px;
+      color: #fff;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .insight-panel::before {
+      content: '🔮';
+      position: absolute; right: 24px; top: 20px;
+      font-size: 64px; opacity: 0.1;
+    }
+    .insight-panel h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+    .insight-panel p  { opacity: 0.8; font-size: 14px; margin: 0; }
+
+    .pattern-item {
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      background: #fff;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .rec-item {
+      padding: 14px 18px;
+      border-radius: 10px;
+      border-left: 4px solid var(--primary);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 4px solid;
+      margin-bottom: 10px;
+    }
+    .rec-item.High   { border-left-color: var(--danger); }
+    .rec-item.Medium { border-left-color: var(--warning); }
+    .rec-item.Low    { border-left-color: var(--accent); }
+
+    .insight-stat {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 18px;
+      text-align: center;
+    }
+    .insight-stat .val { font-size: 26px; font-weight: 800; color: var(--primary); }
+    .insight-stat .lbl { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-top: 4px; }
+
+    .trend-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 16px; border-radius: 20px;
+      font-size: 13px; font-weight: 700;
+    }
+    .trend-Improving { background: rgba(52,168,83,0.12); color: var(--accent); }
+    .trend-Worsening { background: rgba(234,67,53,0.12); color: var(--danger); }
+    .trend-Stable    { background: rgba(251,188,4,0.12); color: #c6860d; }
+
+    .skeleton-insight { height: 100px; border-radius: 10px; }
+  </style>
+</head>
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" style="display:none"></div>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🏙️</div>
+    <h1>Community Hero</h1>
+    <span>Hyperlocal Problem Solver</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Main</div>
+    <a href="index.html"     class="nav-item"><span class="nav-icon">📊</span> Dashboard</a>
+    <a href="report.html"    class="nav-item"><span class="nav-icon">📸</span> Report Issue</a>
+    <a href="map.html"       class="nav-item"><span class="nav-icon">🗺️</span> Issue Map</a>
+    <div class="nav-section-label" style="margin-top:8px">Analytics</div>
+    <a href="dashboard.html" class="nav-item"><span class="nav-icon">📈</span> All Issues</a>
+    <a href="insights.html"  class="nav-item"><span class="nav-icon">🔮</span> AI Insights</a>
+    <a href="admin.html"  class="nav-item"><span class="nav-icon">🛡️</span> Admin Panel</a>
+    <div class="nav-section-label" style="margin-top:8px">Community</div>
+    <a href="profile.html"     class="nav-item"><span class="nav-icon">👤</span> My Profile</a>
+    <a href="leaderboard.html" class="nav-item"><span class="nav-icon">🏆</span> Leaderboard</a>
+  </nav>
+  <div style="padding:12px 16px" id="sidebarUser"></div>
+  <div class="sidebar-footer"><div class="version">v1.0.0 · Community Hero</div></div>
+</aside>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main-content">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+    <div>
+      <div class="page-title">AI Predictive Insights</div>
+      <div class="breadcrumb-mini">Home / AI Insights</div>
+    </div>
+    <div class="topbar-actions ms-auto">
+      <button class="btn-primary-custom" onclick="loadInsights()" id="refreshBtn" style="font-size:13px;padding:8px 16px">
+        🔄 Refresh Analysis
+      </button>
+    </div>
+  </header>
+
+  <main class="page-content" id="insightsContent">
+
+    <!-- Hero Panel -->
+    <div class="insight-panel">
+      <h2>🔮 AI Predictive Insights</h2>
+      <p>Powered by Google Gemini · Analyzing community issue patterns to guide better civic decisions</p>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState">
+      <div class="row g-3 mb-4">
+        <div class="col-md-3"><div class="skeleton skeleton-insight"></div></div>
+        <div class="col-md-3"><div class="skeleton skeleton-insight"></div></div>
+        <div class="col-md-3"><div class="skeleton skeleton-insight"></div></div>
+        <div class="col-md-3"><div class="skeleton skeleton-insight"></div></div>
+      </div>
+      <div class="skeleton" style="height:200px;border-radius:12px;margin-bottom:16px"></div>
+      <div class="skeleton" style="height:160px;border-radius:12px"></div>
+    </div>
+
+    <!-- Content (hidden until loaded) -->
+    <div id="insightsBody" style="display:none" class="fade-in">
+
+      <!-- Quick Stats Row -->
+      <div class="row g-3 mb-4" id="quickStats">
+        <!-- Filled by JS -->
+      </div>
+
+      <!-- Summary + Trend -->
+      <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+          <div class="insight-card">
+            <div class="insight-header">
+              <div class="insight-icon ai">🤖</div>
+              <div>
+                <div class="insight-title">AI Summary</div>
+                <div class="insight-subtitle">Gemini's analysis of your community data</div>
+              </div>
+            </div>
+            <p class="insight-text" id="aiSummary">—</p>
+            <div style="margin-top:12px">
+              <span style="font-size:12px;color:var(--text-muted);margin-right:10px">Trend:</span>
+              <span class="trend-badge" id="trendBadge">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="insight-card h-100">
+            <div class="insight-header">
+              <div class="insight-icon warn">🔥</div>
+              <div>
+                <div class="insight-title">Hotspots</div>
+                <div class="insight-subtitle">Areas needing immediate attention</div>
+              </div>
+            </div>
+            <div id="hotspotsEl"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Patterns + Chart -->
+      <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+          <div class="card h-100">
+            <div class="card-header-custom">
+              <h5>📊 Observed Patterns</h5>
+            </div>
+            <div class="card-body-custom" id="patternsEl">—</div>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="card h-100">
+            <div class="card-header-custom">
+              <h5>📈 Category Distribution Over Time</h5>
+            </div>
+            <div class="card-body-custom" style="display:flex;align-items:center;min-height:240px">
+              <canvas id="insightChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="row g-3">
+        <div class="col-12">
+          <div class="card">
+            <div class="card-header-custom">
+              <h5>🎯 AI Recommendations</h5>
+              <span style="font-size:12px;color:var(--text-muted)">Action items for authorities</span>
+            </div>
+            <div class="card-body-custom" id="recsEl">—</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="js/main.js"></script>
+<script>
+const CHART_COLORS = [
+  '#1a73e8','#34a853','#fbbc04','#ea4335','#9c27b0',
+  '#ff6d00','#00bcd4','#607d8b','#795548','#f06292'
+];
+
+let insightChart = null;
+
+async function loadInsights() {
+  document.getElementById('loadingState').style.display  = 'block';
+  document.getElementById('insightsBody').style.display  = 'none';
+  document.getElementById('refreshBtn').disabled = true;
+
+  try {
+    // Load both insights and raw stats in parallel
+    const [insRes, dashRes] = await Promise.all([
+      API.get('/insights'),
+      API.get('/dashboard')
+    ]);
+
+    document.getElementById('loadingState').style.display  = 'none';
+    document.getElementById('insightsBody').style.display  = 'block';
+
+    if (!insRes.success) { Toast.error(insRes.error || 'Failed to load insights.'); return; }
+    const ins   = insRes.insights;
+    const stats = dashRes.success ? dashRes.stats : {};
+
+    // Quick Stats
+    document.getElementById('quickStats').innerHTML = `
+      <div class="col-6 col-md-3">
+        <div class="insight-stat">
+          <div class="val">${stats.total || 0}</div>
+          <div class="lbl">Total Issues Analyzed</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="insight-stat">
+          <div class="val" style="color:var(--accent)">${ins.resolution_rate || '0%'}</div>
+          <div class="lbl">Resolution Rate</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="insight-stat">
+          <div class="val" style="color:var(--danger)">${stats.pending || 0}</div>
+          <div class="lbl">Pending Issues</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="insight-stat">
+          <div class="val" style="color:#9c27b0">${ins.most_critical_issue || '—'}</div>
+          <div class="lbl">Most Critical Category</div>
+        </div>
+      </div>`;
+
+    // Summary
+    document.getElementById('aiSummary').textContent = ins.summary || '—';
+
+    // Trend
+    const trendText = (ins.trend || 'Stable').split(' ')[0];
+    const trendEl   = document.getElementById('trendBadge');
+    trendEl.textContent  = ins.trend || '—';
+    trendEl.className    = `trend-badge trend-${trendText}`;
+    const trendEmoji     = trendText === 'Improving' ? '📈' : trendText === 'Worsening' ? '📉' : '➡️';
+    trendEl.textContent  = `${trendEmoji} ${ins.trend || '—'}`;
+
+    // Hotspots
+    const hotspots = ins.hotspots || [];
+    document.getElementById('hotspotsEl').innerHTML = hotspots.length
+      ? hotspots.map((h, i) => `
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 0;
+               border-bottom:1px solid var(--border);font-size:13px;color:var(--text-secondary)">
+            <span style="background:rgba(255,109,0,0.12);color:#ff6d00;font-weight:800;
+                  width:24px;height:24px;border-radius:50%;display:flex;align-items:center;
+                  justify-content:center;font-size:11px;flex-shrink:0">${i+1}</span>
+            <span>${h}</span>
+          </div>`).join('')
+      : '<p style="color:var(--text-muted);font-size:13px">No hotspots identified yet.</p>';
+
+    // Patterns
+    const patterns = ins.patterns || [];
+    document.getElementById('patternsEl').innerHTML = patterns.length
+      ? patterns.map(p => `
+          <div class="pattern-item">
+            <span style="font-size:22px;flex-shrink:0">🔎</span>
+            <div>
+              <div style="font-size:13px;font-weight:700;color:var(--text-primary);margin-bottom:4px">${p.pattern}</div>
+              <div style="font-size:12px;color:var(--text-muted)">${p.impact}</div>
+            </div>
+          </div>`).join('')
+      : '<p style="color:var(--text-muted);font-size:13px">Not enough data to identify patterns yet.</p>';
+
+    // Recommendations
+    const recs = ins.recommendations || [];
+    document.getElementById('recsEl').innerHTML = recs.length
+      ? `<div class="row g-3">${recs.map(r => `
+          <div class="col-md-6">
+            <div class="rec-item ${r.priority}">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+                <span style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase">${r.department}</span>
+                <span class="badge-severity sev-${r.priority === 'High' ? 'High' : r.priority === 'Medium' ? 'Medium' : 'Low'}">${r.priority}</span>
+              </div>
+              <div style="font-size:13.5px;font-weight:600;color:var(--text-primary)">${r.action}</div>
+            </div>
+          </div>`).join('')}</div>`
+      : '<p style="color:var(--text-muted)">No recommendations available yet.</p>';
+
+    // Chart – category distribution
+    const catDist = stats.category_distribution || {};
+    const labels  = Object.keys(catDist);
+    const values  = Object.values(catDist);
+    const ctx     = document.getElementById('insightChart').getContext('2d');
+    if (insightChart) insightChart.destroy();
+    if (labels.length > 0) {
+      insightChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Issues',
+            data: values,
+            backgroundColor: CHART_COLORS.slice(0, labels.length),
+            borderRadius: 8,
+            borderSkipped: false,
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f0f4f8' }, ticks: { stepSize: 1 } },
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    } else {
+      document.getElementById('insightChart').parentElement.innerHTML =
+        '<div class="empty-state"><div class="empty-icon">📭</div><p>No category data yet</p></div>';
+    }
+
+    Toast.success('AI analysis complete!');
+
+  } catch(e) {
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('insightsBody').style.display = 'block';
+    Toast.error('Could not load insights. Make sure the Flask backend is running.');
+    console.error(e);
+  } finally {
+    document.getElementById('refreshBtn').disabled = false;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadInsights);
+</script>
+</body>
+</html>
